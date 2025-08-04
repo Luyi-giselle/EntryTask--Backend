@@ -92,7 +92,10 @@ exports.login = (req, res) => {
 
 //刷新token
 exports.refreshToken = (req, res) => {
-    const oldToken = req.body.token;
+    const oldToken = req.body.oldToken;
+    if (!oldToken) {
+        return res.status(200).send({ status: 1, message: 'Token不能为空' });
+    }
     try {
         // 验证过期Token但忽略过期检查
         const decoded = jwt.verify(oldToken, config.jwtSecretKey, { ignoreExpiration: true });
@@ -101,6 +104,13 @@ exports.refreshToken = (req, res) => {
             config.jwtSecretKey, { expiresIn: '10h' });
         res.status(200).send({ status: 0, token: newToken });
     } catch (err) {
-        res.status(200).send({ status: 1, message: '无效的Token' });
+        console.error('Token验证失败:', err.message);
+        res.status(200).send({
+            status: 1,
+            message: '无效的Token',
+            error: err.message.replace('jwt expired', 'Token已过期') || 'Token无效',
+            // 提供详细错误信息，方便调试
+            debugInfo: err.message
+        });
     }
 }
