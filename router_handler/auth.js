@@ -12,7 +12,7 @@ const config = require('../config')
 
 //注册新用户处理函数
 exports.register = (req, res) => {
-    const userinfo = req.body
+    const userinfo = req.body //获取客户端提交的用户信息
     if(!userinfo.username || !userinfo.password) {
         return res.status(200).send({
             status:1,

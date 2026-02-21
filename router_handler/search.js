@@ -1,8 +1,9 @@
 const db = require('../db/index')
+const xss = require('xss')
 
 exports.search = ((req,res) => {
     const { q = '', type = 'all' } = req.query;
-    const keyword = `%${q}%`;
+    const keyword = `%${xss(q)}%`;
 
     // 构建SQL
     const sqls = [];

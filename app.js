@@ -7,9 +7,49 @@ const fs = require('fs');
 //配置cors跨域
 const cors = require('cors');
 app.use(cors({
-  origin: 'http://localhost:5173',
-  credentials: true
+  origin: ['https://zhuyuxuan.com', 'http://localhost:5173', 'http://127.0.0.1:5173'], 
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true // 允许携带凭证（如cookies）
 }));
+
+//导入XSS防护中间件
+const xss = require('xss');
+app.use((req,res,next) => {
+  // 对 req.body 中的数据进行 XSS 过滤
+  if (req.body) {
+    Object.keys(req.body).forEach(key => {
+      req.body[key] = xss(req.body[key]);
+    });
+  }
+  // 对 req.query 中的数据进行 XSS 过滤
+  if (req.query) {
+    Object.keys(req.query).forEach(key => {
+      req.query[key] = xss(req.query[key]);
+    });
+  }
+  // 对 req.params 中的数据进行 XSS 过滤
+  if (req.params) {
+    Object.keys(req.params).forEach(key => {
+      req.params[key] = xss(req.params[key]);
+    });
+  }
+  next();
+})
+
+//配置安全HTTP头
+app.use((req,res,next) => {
+  //设置Content-Security-Policy
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none';");
+  //设置X-XSS-Protection
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  //设置X-Content-Type-Options
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  //设置X-Content-Security-Policy
+  res.setHeader('X-Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none';");
+  next();
+})
+
 
 //配置解析表单数据的中间件
 app.use(express.urlencoded({ extended: false }));
@@ -34,7 +74,6 @@ app.use(expressJWT({
     path: [/^\/api/, /^\/uploads/]
 }))
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 const authRouter = require('./router/auth');
 app.use('/api', authRouter);
 //导入并使用用户路由模块

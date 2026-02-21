@@ -1,11 +1,14 @@
 const db = require('../db/index')
+const xss = require('xss')
 // 发表评论
 exports.addComment = (req,res) => {
     const { content, article_id, parent_id = 0,article_type } = req.body
+    //过滤用户输入的内容
+    const sanitizedContent = xss(content);
     const user_id = req.user.id
     const sql = 'INSERT INTO comment SET ?'
     db.query(sql, {
-        content,
+        content: sanitizedContent,//使用过滤后的内容
         article_id,
         user_id,
         parent_id,
@@ -17,7 +20,7 @@ exports.addComment = (req,res) => {
         }
         res.cc('发表评论成功', 0, {
             comment_id: results.insertId,
-            content,
+            content: sanitizedContent,//使用过滤后的内容
             article_id,
             user_id,
             parent_id,

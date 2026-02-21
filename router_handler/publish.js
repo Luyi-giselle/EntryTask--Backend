@@ -1,9 +1,13 @@
 const db = require('../db/index')
+const xss = require('xss')
 //发布文章的处理函数
 exports.publish = (req,res) => {
     const { title,content } = req.body
+    //过滤用户输入
+    const sanitizedTitle = xss(title)
+    const sanitizedContent = xss(content)
     const author_id = req.user.id
-    if(!title || !content) {
+    if(!sanitizedTitle || !sanitizedContent) {
         return res.send({
             status:1,
             message:'请输入文章标题、内容'
@@ -11,8 +15,8 @@ exports.publish = (req,res) => {
     }
     const sql = 'insert into articles set ?'
     db.query(sql,{
-        title,
-        content,
+        title: sanitizedTitle,
+        content: sanitizedContent,
         author_id,
         pub_date:new Date()
     },(err,results) => {
